@@ -57,7 +57,7 @@ final class Desk: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             }
             parent.submenu=sub;main.addItem(parent)
         }
-        menu("cocami",[("关于 cocami","orderFrontStandardAboutPanel:",""),("隐藏 cocami","hide:","h"),("退出 cocami","terminate:","q")])
+        menu("CoCaMi",[("关于 CoCaMi","orderFrontStandardAboutPanel:",""),("隐藏 CoCaMi","hide:","h"),("退出 CoCaMi","terminate:","q")])
         menu("文件",[("新对话","shortcut:","n"),("添加文件夹","shortcut:","o"),("关闭窗口","performClose:","w")])
         menu("编辑",[("撤销","undo:","z"),("重做","redo:","Z"),("剪切","cut:","x"),("复制","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a"),("搜索对话","shortcut:","k")])
         menu("窗口",[("最小化","performMiniaturize:","m"),("显示或隐藏侧栏","shortcut:","b"),("Planner 摘要","shortcut:","j")])
@@ -71,7 +71,7 @@ final class Desk: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         let frame=NSScreen.main?.visibleFrame.size ?? CGSize(width:1280,height:800)
         window=NSWindow(contentRect:NSRect(x:0,y:0,width:min(1340,frame.width*0.93),height:min(866,frame.height*0.92)),styleMask:[.titled,.closable,.resizable,.miniaturizable,.fullSizeContentView],backing:.buffered,defer:false)
         window.delegate=self
-        window.isReleasedWhenClosed=false;window.title="cocami"
+        window.isReleasedWhenClosed=false;window.title="CoCaMi"
         window.titleVisibility = .hidden;window.titlebarAppearsTransparent=true
         window.minSize=NSSize(width:840,height:555)
         window.contentView=view
@@ -134,7 +134,7 @@ final class Desk: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             }
         }
         p.terminationHandler={ [weak self] _ in
-            DispatchQueue.main.async{ self?.deliver(["type":"error","message":"服务已退出，请重新打开 cocami。"]) }
+            DispatchQueue.main.async{ self?.deliver(["type":"error","message":"服务已退出，请重新打开 CoCaMi。"]) }
         }
         do {try p.run();worker=p;return true} catch {
             deliver(["type":"error","message":error.localizedDescription]);return false

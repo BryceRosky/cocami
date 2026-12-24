@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-<title>cocami</title>
+<title>CoCaMi</title>
 <style>
 :root{color-scheme:light dark;--bg:#fff;--rail:#f7f7f8;--fg:#202124;--muted:#71737a;--quiet:#92959c;--line:#e7e7e9;--hover:#ebebed;--selected:#e6e6e9;--grey:#f5f5f6;--blue:#356bd7;--tint:#edf3ff;--ok:#148056;--red:#be4740;--shade:#0000000c;--edge:#dcdde0;--prompt:746px;--mac:83px}
 @media(prefers-color-scheme:dark){:root{--bg:#212122;--rail:#19191a;--fg:#f4f4f5;--muted:#abacb1;--quiet:#898a90;--line:#353538;--hover:#313134;--selected:#38383a;--grey:#2c2c2f;--blue:#82a7fb;--tint:#273752;--ok:#67cba6;--red:#ff8b84;--shade:#0002;--edge:#454548}}
@@ -209,7 +209,7 @@ const paths={
  laptop:'M5 5h14q1 0 1 1v10H4V6q0-1 1-1zM4 16l-2 3h20l-2-3',open:'M13 4h7v7M20 4L9 15M10 5H6q-2 0-2 2v11q0 2 2 2h11q2 0 2-2v-4',
 }
 const icon=(key,size=17)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="${key==='gem'?'currentColor':'none'}" stroke-width="${key==='more'?3.5:key==='arrow'?2.2:1.65}"><path d="${paths[key]}"/></svg>`
-const mark='<img class="logo" src="cocami.png" alt="cocami">'
+const mark='<img class="logo" src="cocami.png" alt="CoCaMi">'
 const btn=(action,html,cls='',title='',v='',off=false)=>`<button data-a="${action}" data-v="${esc(v)}" class="${cls}" ${title?'title="'+esc(title)+'" aria-label="'+esc(title)+'"':''} ${off?'disabled':''}>${html}</button>`
 const ib=(a,i,t,v='',size=17,off=false)=>btn(a,icon(i,size),'icon',t,v,off)
 const el=(t,cls='cut')=>`<span class="${cls}">${esc(t)}</span>`
