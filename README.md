@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="cocami.png" alt="头顶汉堡的像素柯基" width="112" height="112">
+  <img src="cocami.png" alt="趴在汉堡上的像素柯基" width="112" height="112">
 </p>
 
 <h1 align="center">cocami</h1>
