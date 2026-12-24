@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <strong>像用 Codex 一样开始聊天。需要写代码时，随时叫上另一个模型。</strong><br>
-  One thread for GPT, Gemini and Claude. Talk directly to the agent writing your code.
+  <strong>一个对话框，三个模型。谁写的代码，就找谁改。</strong><br>
+  GPT, Gemini and Claude in a familiar Codex layout. Talk directly to the agent writing your code.
 </p>
 
 <p align="center">
