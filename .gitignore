@@ -1,0 +1,17 @@
+.DS_Store
+/build/
+*.app/
+*.dmg
+*.zip
+*.sqlite*
+*.db*
+*.log
+*.pem
+*.key
+.env*
+.ssh/
+.codex/
+.gemini/
+.antigravity/
+node_modules/
+.playwright-cli/
