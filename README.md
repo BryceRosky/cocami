@@ -4,11 +4,13 @@
 
 <h1 align="center">cocami</h1>
 
-<p align="center"><strong>在一个 Mac 应用里用 GPT、Gemini 和 Claude。谁在改代码，你就能直接问谁。</strong></p>
+<p align="center"><strong>在同一个 Mac 窗口里用 GPT、Gemini 和 Claude 写代码。</strong></p>
 
-<p align="center">A macOS workspace for GPT, Gemini and Claude. Talk directly to the agent writing your code.</p>
+<p align="center">One macOS workspace for GPT, Gemini and Claude. Talk directly to the agent writing your code.</p>
 
-我想要的协作方式很简单。和一个模型聊清楚方案，把实现交给另一个模型。写到一半有了新想法，我能直接点开正在写代码的 Executor，跟它接着聊。回到主对话，还可以跟 Planner 继续讨论原来的方案。
+cocami 的布局借鉴了 Codex。左侧选项目，右下角切模型。你可以先和 Gemini 讨论方案，再在同一条对话里让 Codex 动手。想改个细节，点开右上角的 **E1**，直接和写代码的 Executor 聊。主对话仍然留给 Planner。
+
+**已经在用 Codex？** [构建并打开 cocami](#在-mac-上运行) 后，到 **服务器 → 本机** 查看是否已经列出 GPT 模型。如果能看到，就可以直接选项目开始。想接入 Gemini 和 Claude，再配置 Antigravity CLI（`agy`）。
 
 ![cocami 示例。中间是 Gemini 的计划和阶段验收，右边是用户直接向 GPT 执行者 E1 追问链接分享行为](preview.png)
 
@@ -16,11 +18,11 @@
 
 ## 用起来是什么样的
 
-**三个模型家族，一个窗口。** GPT 通过 Codex 接入，Gemini 和 Claude 通过 Antigravity 接入。你可以一直用一个模型，也可以聊到一半切进协同模式，自己选谁来规划、谁来执行。可用模型取决于你的账号和当前主机。
+**自己指定模型。** GPT 通过 Codex 接入，Gemini 和 Claude 通过 Antigravity 接入。单模型和协同模式可以中途切换。可用模型取决于账号和当前主机。
 
-**用过 Codex，就知道从哪里开始。** 左边选项目和历史对话，中间继续聊，输入框右下角切模型。项目可以是本机文件夹，也可以是 SSH 服务器上的目录。点开执行者的编号（比如 E1），右边才会展开它的对话，拖动分隔线就能调整宽度。
+**本机或 SSH。** 每个项目关联一个本机文件夹或远程目录。在「服务器」里可以查看各台机器检测到了哪些客户端。
 
-**Executor 有自己的对话。** Planner 负责拆解任务、检查进度和验收。你可以直接给 Executor 补充要求、问实现细节，或者让它再试一种写法。完成一个阶段后，它会留在原来的对话里待命。
+**Executor 有自己的对话。** Planner 负责拆解任务、检查进度和验收。你可以直接给 Executor 补充要求、问实现细节，或者让它再试一种写法。完成一个阶段后，它会留在原来的对话里待命。点击 E1 才会展开右侧对话，可以拖动分隔线调整宽度。
 
 ## 比如，给阅读清单加一个「稍后读」
 
@@ -52,7 +54,7 @@ E1 保留自己的编号和对话。完成阶段任务后，它会待命，后�
 当前提供源码预览版，界面为中文。已在 Apple 芯片的 macOS 15 上构建，离线测试覆盖 Node.js 24 和 25。
 
 1. 安装 Xcode Command Line Tools 和带有 `node:sqlite` 的 Node.js 24 或更高版本。
-2. 安装并登录 [Codex](https://developers.openai.com/codex/cli/) 或 [Antigravity](https://antigravity.google/docs/cli)。只用一方时装一个即可。想在两者之间交接，请确认 `codex` 和 `agy` 都能在终端运行。
+2. 准备至少一个已登录的客户端。cocami 会优先查找 Mac 上 ChatGPT 或 Codex 应用内置的 `codex`，再从 `PATH` 查找。如果本机没有可用客户端，可以安装 [Codex CLI](https://developers.openai.com/codex/cli/) 或 [Antigravity CLI](https://antigravity.google/docs/cli)。在两家服务间交接需要两个客户端都可用。
 3. 下载源码，在源码目录执行以下命令。无需 `npm install`。
 
 ```sh
