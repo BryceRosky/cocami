@@ -70,6 +70,11 @@ function load(id){
 function save(c){
   sql('INSERT OR REPLACE INTO chats VALUES(?,?,?,?,?,?,?)').run(c.id,c.pid,c.title,c.modified,c.trashed,JSON.stringify(c.config),JSON.stringify(c.history))
 }
+function rememberDefaults(c){
+  // Pinned participants belong to one conversation, never a new project's defaults.
+  const {mainPins,...config}=c.config
+  put('prefs',{pid:c.pid,config})
+}
 function publish(c,focus=false){
   const job=jobs.get(c.id)
   const live=job?.watch?c.history.filter(m=>m.busy&&m.role==='worker'):[]
@@ -649,7 +654,8 @@ function context(c,except,lane,from=0,mainOnly=false){
     if(lane&&m.lane!==lane)continue
     if(!lane&&m.lane&&m.user)continue
     if(!m.text&&!m.error)continue
-    const piece='【'+(m.user?'用户':m.label||m.model||'助手')+(m.lane?' '+m.lane:'')+'】 '+(m.note?'此前已停止，只保留部分进度：':'')+cut(m.error||m.text,Math.min(left,m.lane&&!lane?3000:11000))
+    const speaker=m.user?'用户':[m.label,m.lane,m.model].filter(Boolean).join(' ')||'助手'
+    const piece='【'+speaker+'】 '+(m.note?'此前已停止，只保留部分进度：':'')+cut(m.error||m.text,Math.min(left,m.lane&&!lane?3000:11000))
     buf.unshift(piece);left-=piece.length
     if(left<450)break
   }
@@ -1138,7 +1144,7 @@ async function drive(job,input){
     if(job.ctl.signal.aborted)dropSessions(c.id)
     if(job.nextConfig){
       configure(c,job.nextConfig)
-      put('prefs',{pid:c.pid,config:c.config})
+      rememberDefaults(c)
     }
     jobs.delete(c.id);chats.delete(c.id);c.modified=now();save(c);publish(c);index()
   }
@@ -1190,7 +1196,7 @@ function submit(a){
   if(current){publish(c,true);return}
   const job={p,c,queue:[],ctl:new AbortController()}
   jobs.set(c.id,job);chats.set(c.id,c)
-  put('prefs',{pid:p.id,config:c.config})
+  rememberDefaults(c)
   publish(c,true);index();void drive(job,input)
 }
 function handle(a){
@@ -1250,7 +1256,7 @@ function handle(a){
       }
       configure(c,a.config)
       sql('UPDATE chats SET config=? WHERE id=?').run(JSON.stringify(c.config),c.id)
-      put('prefs',{pid:c.pid,config:c.config});index();break
+      rememberDefaults(c);index();break
     }
     case 'agentModel':{
       const c=load(a.id),card=cardFor(c,a.lane)

@@ -14,7 +14,7 @@ import {createInterface} from 'node:readline'
 import {randomUUID} from 'node:crypto'
 const args=process.argv.slice(2)
 const out=m=>console.log(JSON.stringify(m))
-if(args[0]==='models'){console.log('gemini-test\\tGemini Test');process.exit()}
+if(args[0]==='models'){console.log('gemini-test\\tGemini Test\\nclaude-test\\tClaude Test');process.exit()}
 if(args[0]==='usage'){out({command:{data:{groups:[]}}});process.exit()}
 if(args[0]==='conversations'){console.log('Deleted 1 conversation');process.exit()}
 const id=randomUUID()
@@ -49,6 +49,11 @@ for await (const str of createInterface({input:process.stdin})){
  if(restricted&&(!args.includes('--sandbox')||!args.includes('plan')||unrestricted))process.exit(13)
  if(!restricted&&!unrestricted)process.exit(14)
  const desc=prompt.split('本阶段职责：').at(-1)
+ if(prompt.includes('EXPLAIN_RESULTS')){
+  const ok=prompt.includes('【助手 Claude Test】 agreed teal')&&prompt.includes('【Executor E1 Codex Test】 HANDOFF_OK')
+  out({event:'result',result:{status:'SUCCESS',response:ok?'EVIDENCE_OK':'missing evidence'}})
+  continue
+ }
  const wait=desc.includes('按照已给')?600:prompt.includes('DISCUSSION_NOTES')?170:40
  const response=prompt.includes('FORM_TEST')&&!prompt.includes('用户刚刚回答')?'<ask>[{"question":"Choose a plan?","options":["A","B"]},{"question":"Notes?","options":[]}]</ask>':prompt.includes('用户刚刚回答')?'Thanks':desc.includes('长期与用户')?'我会先确定范围，再分别检查交付物。<dispatch>{"steps":["准备","编写","核对"],"acceptance":"两份输出可读","tasks":[{"title":"A","task":"Build","independent":true,"writes":["alpha"]},{"title":"B","task":"Test","independent":true,"writes":["beta"]}]}</dispatch>':desc.includes('最后一次')?'done [PASS]':desc.includes('按计划验收')?'fix [REWORK]':desc.includes('进行中')?'progress':'ok'
  const partial=desc.includes('按计划验收')&&prompt.includes('用户本轮请求：\\nSTAGE_TEST')
@@ -86,9 +91,10 @@ async function until(test){
 const timer=setTimeout(()=>proc.kill(),25000);timer.unref()
 send('boot')
 const info=await until(a=>a.type==='catalog'&&!a.loading)
-assert.deepEqual(info.models.map(m=>m.id).sort(),['code-test','gemini-test'])
+assert.deepEqual(info.models.map(m=>m.id).sort(),['claude-test','code-test','gemini-test'])
 const config={team:true,parallel:true,planner:'gemini-test',worker:'gemini-test',solo:'gemini-test',access:'full'}
-const soloCfg={...config,team:false,worker:'code-test',parallel:false}
+const mainPins=info.models.filter(m=>m.api==='agy').map(({id,name})=>({id,name}))
+const soloCfg={...config,team:false,solo:'claude-test',planner:'claude-test',worker:'code-test',parallel:false,mainPins}
 const teamCfg={...soloCfg,team:true}
 for(const access of [undefined,'unknown','r']){
  send('send',{role:'main',pid:'local',text:'READ_ONLY_CHECK',config:{...soloCfg,access}})
@@ -124,9 +130,26 @@ const back=(await until(a=>a.type==='chat'&&!a.running)).chat
 assert.equal(back.history.at(-1).role,'solo')
 assert.ok(back.history.at(-1).reused)
 assert.ok(back.history.at(-1).firstText>=back.history.at(-1).ready)
+send('keepAgent',{id:mainId,lane:'E1',value:true})
+await until(a=>a.type==='chat'&&a.chat.history.some(m=>m.keep&&m.status==='standby'))
+send('send',{id:mainId,role:'main',text:'EXPLAIN_RESULTS',config:{...soloCfg,solo:'gemini-test'}})
+const feedback=(await until(a=>a.type==='chat'&&!a.running)).chat
+assert.equal(feedback.history.at(-1).model,'Gemini Test')
+assert.equal(feedback.history.at(-1).text,'EVIDENCE_OK')
+send('open',{id:mainId})
+const restored=(await until(a=>a.type==='chat'&&a.focus)).chat
+assert.deepEqual(restored.config.mainPins,mainPins)
+assert.equal(restored.history.filter(m=>m.card&&m.keep&&m.lane==='E1').length,1)
+send('send',{id:mainId,role:'main',text:'next idea',config:soloCfg})
+const again=(await until(a=>a.type==='chat'&&!a.running)).chat
+assert.equal(again.history.at(-1).model,'Claude Test')
+assert.ok(again.history.at(-1).reused)
+assert.equal(again.history.filter(m=>m.card).length,1)
+console.log('OK Claude → Codex E1 → Gemini → Claude, reopen main pins and keep one Executor')
 send('sideWidth',{width:520})
 send('configure',{id:mainId,config:teamCfg})
-assert.equal((await until(a=>a.type==='index'&&a.sideWidth===520)).sideWidth,520)
+const defaults=await until(a=>a.type==='index'&&a.sideWidth===520)
+assert.equal(defaults.prefs.config.mainPins,undefined)
 send('trash',{id:mainId});send('purge',{id:mainId})
 await until(a=>a.type==='index'&&!a.chats.length)
 console.log('OK prewarm + queued direct handoff with user and assistant context + review + switch back + resize')
@@ -287,7 +310,7 @@ send('add',{host:'testhost',path:'/example dir'})
 const pid=(await until(a=>a.type==='select')).id
 send('refresh',{pid})
 const remote=await until(a=>a.type==='catalog'&&a.host==='testhost'&&!a.loading)
-assert.equal(remote.models.length,1)
+assert.deepEqual(remote.models.map(m=>m.id).sort(),['claude-test','gemini-test'])
 console.log('OK SSH command construction + invalid host rejection (offline)')
 send('trash',{id});send('purge',{id})
 assert.deepEqual((await until(a=>a.type==='index'&&!a.chats.length)).pins,[])

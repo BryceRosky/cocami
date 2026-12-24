@@ -130,6 +130,19 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 #side .msgHead{flex-wrap:wrap}#sidebody{overflow-x:hidden}
 #side .prose table{display:block;max-width:100%;overflow-x:auto}
 #side #rolebox button.shrink{min-width:0}
+#members{display:flex;align-items:center;gap:4px;margin:0 2px 7px;overflow-x:auto;scrollbar-width:thin}
+#members button{font-size:12px;gap:5px;padding:5px 8px;max-width:min(168px,100%);border-radius:9px}
+#members button[aria-pressed=true]{color:var(--blue);background:var(--tint)}
+#members button[aria-pressed=false]{color:var(--muted)}
+#members :not([data-a=executor]) + [data-a=executor]{margin-left:auto}
+#members [data-a=executor][aria-pressed=true]{color:var(--fg);background:var(--grey)}
+#members button:enabled:hover{background:var(--hover)}
+#members .unavailable{font-size:12px;color:var(--muted);background:var(--grey);border-radius:9px;gap:4px;padding-left:7px;flex:none;max-width:168px;white-space:nowrap}
+#members .unavailable button{width:23px;height:26px;padding:0}
+#models .choice{gap:2px;padding-right:3px}
+#models .choice>button:first-child{flex:1}
+#models .choice .icon{flex:none}
+@container(max-width:550px){#members button{max-width:calc((100% - 8px)/3);padding-inline:5px}#members .detail{display:none}}
 </style>
 </head>
 <body>
@@ -154,6 +167,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
       <section id="askBox" class="box" aria-label="回答 Planner" hidden></section>
       <div id="resumeAsk" hidden></div>
       <div id="composerBox" class="box">
+        <nav id="members" aria-label="常驻成员" hidden></nav>
         <div id="handoff" hidden></div>
         <textarea id="prompt" aria-label="消息" placeholder="描述任务，或提出问题" rows="2" maxlength="50000" spellcheck="false"></textarea>
         <div class="tools" id="tools"></div>
@@ -217,7 +231,7 @@ const spacer='<span class="fill"></span>',sep='<div class="group"></div>',down=i
 const logo=name=>/^gemini|^orchestrator/i.test(name)?'<span style="color:#527de7">'+icon('gem',15)+'</span>':/^claude/i.test(name)?'<span style="color:#cd7149">'+icon('claude',16)+'</span>':icon('gpt',16)
 const roleName={planner:'Planner',worker:'Executor',agent:'Executor',solo:'助手'},roleIcon={planner:'plan',worker:'code',solo:'solo'}
 const dispatch=(action,data={})=>window.webkit?.messageHandlers?.desk?.postMessage({action,...data})
-const fresh=()=>({team:false,parallel:false,readonly:true,access:'r',solo:'',planner:'',worker:'',effort:''})
+const fresh=()=>({team:false,parallel:false,readonly:true,access:'r',solo:'',planner:'',worker:'',effort:'',mainPins:[]})
 let state={projects:[],chats:[],aliases:[],name:'',prefs:{}},cats=Object.create(null),pid='local',cfg=fresh(),chat=null,running=false,canMonitor=false,stage='',started=0,side='',anchor=null,menuType='',pickRole='',toasting,first=true,expanded=false,filterHits=[],dialogType='',pending=null
 let beforeHandoff=null
 const drafts=new Map(),project=()=>state.projects.find(p=>p.id===pid)||{id:'local',name:'本地工作区',host:'',path:''}
@@ -238,7 +252,7 @@ function keep(){if(form)storeForm(true);drafts.set(draftKey('main'),$('prompt').
 function restore(){for(const [id,r] of [['prompt','main'],['reply',side]]){$(id).value=drafts.get(draftKey(r))||'';sizeText($(id))}}
 function newChat(id=pid){
   keep();if(beforeHandoff)cfg=beforeHandoff;beforeHandoff=null;pid=id;chat=null;side='';stage='';running=false
-  cfg={...fresh(),...cfg,readonly:true,access:'r'}
+  cfg={...fresh(),...cfg,readonly:true,access:'r',mainPins:[]}
   if(project().host!==lastHost)cfg={...fresh(),team:cfg.team,parallel:cfg.parallel}
   lastHost=project().host;defaults();restore();render(true);dispatch('catalog',{pid});$('prompt').focus()
 }
@@ -534,11 +548,27 @@ function levelChoices(m){
     return option?[{...option,level:e}]:[]
   })
 }
+function pinnedMembers(role){
+  const bar=$('members')
+  bar.hidden=!cfg.mainPins.length||!!beforeHandoff
+  if(bar.hidden){bar.replaceChildren();return}
+  const tab=(action,label,title,key,active)=>btn(action,label,'',title,key).replace('<button ','<button aria-pressed="'+active+'" ')
+  const label=name=>'<span class="cut">'+esc(name).replace(/( \([^()]+\)|-Astra)$/i,'<span class="detail">$1</span>')+'</span>'
+  const main=cfg.mainPins.map(pin=>{
+    const m=cat().models.find(x=>x.id===pin.id)
+    if(!m)return '<span class="row unavailable">'+logo(pin.name)+el(pin.name)+(cat().loading?'加载中':'不可用')+ib('pinMain','x','取消常驻 '+pin.name,pin.id,12)+'</span>'
+    return tab('switchMain',logo(m.name)+label(m.name),'切换'+(cfg.team?' Planner':'主对话')+' 至 '+m.name,m.id,cfg[role]===m.id)
+  })
+  const workers=cards().filter(a=>a.keep&&a.status!=='retired').map(a=>
+    tab('executor',logo(a.model)+label(a.lane+' · '+a.model),'打开 Executor '+a.lane+' · '+a.model,a.lane,side===a.lane))
+  bar.innerHTML=main.concat(workers).join('')
+}
 function composer(){
   $('stage').classList.toggle('empty',!chat?.history?.length)
   questionBox()
   const r=cfg.team?'planner':'solo',m=model(r)
   const fast=!!beforeHandoff
+  pinnedMembers(r)
   $('prompt').placeholder=fast?'告诉 Executor 要执行什么，会附上当前对话':running?'下一条发给 '+nameOf(r)+'，当前轮结束后发送':cfg.team?'与 Planner 对话，或描述需要完成的任务':'描述任务，或提出问题'
   $('handoff').hidden=!fast
   $('handoff').innerHTML=fast?icon('code',14)+el('本次由 '+nameOf('worker')+' 直接执行，'+nameOf('planner')+' 验收','cut fill')+ib('cancelHandoff','x','取消直接交接','',14):''
@@ -824,13 +854,21 @@ function position(){
 function popup(node,html,type=''){
   menuType=type;anchor=node.getBoundingClientRect();$('menu').innerHTML=html;$('menu').hidden=false;position()
 }
+function modelRow(m){
+  const selected=pickRole==='agent'?(agent(side)?.nextModel?.id||agent(side)?.modelId):pickRole==='handoff'?null:cfg[pickRole]
+  const choose=btn('choose',logo(m.name)+el(m.name)+(selected===m.id?tick:''),'',m.id,m.id)
+  if(beforeHandoff||!['solo','planner'].includes(pickRole))return choose
+  const pinned=cfg.mainPins.some(p=>p.id===m.id)
+  const pin=btn('pinMain',icon('pin',14),'icon'+(pinned?' on':''),(pinned?'取消常驻 ':'常驻当前对话 ')+m.name,m.id)
+  return '<div class="choice row">'+choose+pin.replace('<button ','<button aria-pressed="'+pinned+'" ')+'</div>'
+}
 function modelRows(){
   const key=$('modelFilter').value.trim().toLowerCase()
   const rows=cat().models.filter(m=>(m.name+' '+m.id+' '+(m.api==='agy'?'antigravity':'codex')).toLowerCase().includes(key))
   $('models').innerHTML=[['codex','Codex'],['agy','Antigravity']].map(([api,t])=>{
     const group=rows.filter(m=>m.api===api).sort((a,b)=>Number(!!b.default)-Number(!!a.default))
     t+=' · '+(group[0]?.relay?'本机接入 → SSH':project().host?'远端':'本机')
-    return group.length?'<div class="eyebrow">'+t+'</div>'+group.map(m=>btn('choose',logo(m.name)+el(m.name)+((pickRole==='agent'?(agent(side)?.nextModel?.id||agent(side)?.modelId):pickRole==='handoff'?null:cfg[pickRole])===m.id?tick:''),'',m.id,m.id)).join(''):''
+    return group.length?'<div class="eyebrow">'+t+'</div>'+group.map(modelRow).join(''):''
   }).join('')||el(cat().loading?'读取模型中…':'没有匹配的模型','menuinfo')
   position()
 }
@@ -971,7 +1009,7 @@ function action(a,v,node){
     case 'toggleSide':if(side)panel('');else if(cfg.team)summary();else plannerLibrary();break
     case 'summary':summary();break
     case 'planners':plannerLibrary();break
-    case 'newPlan':closeDialog();defaults();dispatch('newPlanner',{pid,config:{...cfg,team:true,planner:v||cfg.planner,plannerPicked:!!v||!!cfg.plannerPicked,effort:v?'':cfg.effort}});break
+    case 'newPlan':closeDialog();defaults();dispatch('newPlanner',{pid,config:{...cfg,mainPins:[],team:true,planner:v||cfg.planner,plannerPicked:!!v||!!cfg.plannerPicked,effort:v?'':cfg.effort}});break
     case 'pin':dispatch('pin',{id:v,value:!state.pins?.includes(v)});break
     case 'servers':servers();break
     case 'jump':closeDialog();newChat(v);break
@@ -984,6 +1022,21 @@ function action(a,v,node){
     case 'panel':panel(v);break
     case 'closeSide':panel('');break
     case 'models':chooseModel(node,v);break
+    case 'pinMain':{
+      if(beforeHandoff)break
+      const m=cat().models.find(x=>x.id===v)
+      if(cfg.mainPins.some(p=>p.id===v))cfg.mainPins=cfg.mainPins.filter(p=>p.id!==v)
+      else if(m)cfg.mainPins=[...cfg.mainPins,{id:m.id,name:m.name}]
+      saveConfig();composer()
+      if(menuType==='models')modelRows()
+      break
+    }
+    case 'switchMain':{
+      const r=cfg.team?'planner':'solo'
+      if(beforeHandoff||!cat().models.some(m=>m.id===v))break
+      if(cfg[r]!==v){pickRole=r;action('choose',v)}
+      $('prompt').focus({preventScroll:true});break
+    }
     case 'choose':
       if(pickRole==='handoff'){switchMode(true,v);break}
       if(pickRole==='agent'){
@@ -1034,7 +1087,8 @@ document.addEventListener('click',ev=>{
   const node=ev.target.closest('button[data-a]')
   if(node&&!node.disabled){
     const bounds=node.getBoundingClientRect(),proxy={getBoundingClientRect:()=>bounds}
-    closeMenu();action(node.dataset.a,node.dataset.v,proxy)
+    if(node.dataset.a!=='pinMain'||!node.closest('#models'))closeMenu()
+    action(node.dataset.a,node.dataset.v,proxy)
   }else if(!ev.target.closest('#menu'))closeMenu()
 })
 document.addEventListener('keydown',e=>{
